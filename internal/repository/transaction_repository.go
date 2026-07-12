@@ -8,7 +8,19 @@ import (
 
 func (r *UserRepo) GetTransactions(ctx context.Context, userID, accountID uint) ([]models.Transaction, error) {
 	query := `
-	SELECT t.id, t.account_id, t.type, t.amount, COALESCE(t.description, ''), t.created_at
+	SELECT
+		t.id,
+		t.account_id,
+		t.type,
+		t.amount,
+		COALESCE(t.description, ''),
+		COALESCE(t.source_amount, t.amount),
+		COALESCE(t.source_currency, a.currency),
+		COALESCE(t.target_amount, t.amount),
+		COALESCE(t.target_currency, a.currency),
+		COALESCE(t.exchange_rate, 1),
+		t.status,
+		t.created_at
 	FROM transactions t
 	JOIN accounts a ON a.id = t.account_id
 	WHERE t.account_id = $1 AND a.user_id = $2
@@ -30,6 +42,12 @@ func (r *UserRepo) GetTransactions(ctx context.Context, userID, accountID uint) 
 			&transaction.Type,
 			&transaction.Amount,
 			&transaction.Description,
+			&transaction.SourceAmount,
+			&transaction.SourceCurrency,
+			&transaction.TargetAmount,
+			&transaction.TargetCurrency,
+			&transaction.ExchangeRate,
+			&transaction.Status,
 			&transaction.CreatedAt,
 		); err != nil {
 			return nil, err

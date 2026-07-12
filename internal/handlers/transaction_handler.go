@@ -31,11 +31,17 @@ func (h AuthHandler) GetTransactions(c *gin.Context) {
 
 func transactionResponse(transaction models.Transaction) dto.TransactionResponse {
 	return dto.TransactionResponse{
-		ID:          transaction.ID,
-		AccountID:   transaction.AccountID,
-		Type:        transaction.Type,
-		Amount:      transaction.Amount,
-		Description: transaction.Description,
-		CreatedAt:   transaction.CreatedAt.Format(time.RFC3339),
+		ID:             transaction.ID,
+		AccountID:      transaction.AccountID,
+		Type:           transaction.Type,
+		Amount:         transaction.Amount,
+		Description:    transaction.Description,
+		SourceAmount:   transaction.SourceAmount,
+		SourceCurrency: transaction.SourceCurrency,
+		TargetAmount:   transaction.TargetAmount,
+		TargetCurrency: transaction.TargetCurrency,
+		ExchangeRate:   transaction.ExchangeRate,
+		Status:         transaction.Status,
+		CreatedAt:      transaction.CreatedAt.Format(time.RFC3339),
 	}
 }

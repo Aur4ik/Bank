@@ -45,7 +45,34 @@ func (r *UserRepo) CreateAccount(ctx context.Context, userID uint, currency stri
 
 	return &account, nil
 }
+func (r *UserRepo) GetAccountById(ctx context.Context, accountID, userID uint)(*models.Account, error){
 
+	query := `
+		SELECT id, user_id, number, balance, currency, created_at
+		FROM accounts
+		WHERE id = $1 AND user_id = $2
+	`
+	var account models.Account
+	err := r.db.QueryRow(ctx, query, userID, accountID).Scan(
+		&account.ID,
+		&account.UserID,
+		&account.Number,
+		&account.Balance,
+		&account.Currency,
+		&account.CreatedAt,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrAccountNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	return &account, nil
+
+
+
+}
 func (r *UserRepo) GetAccountsByUserID(ctx context.Context, userID uint) ([]models.Account, error) {
 	query := `
 	SELECT id, user_id, number, balance, currency, created_at
@@ -95,7 +122,18 @@ func (r *UserRepo) Deposit(ctx context.Context, userID, accountID uint, amount, 
 		return nil, err
 	}
 
-	if err := createTransaction(ctx, tx, accountID, "deposit", amount, description); err != nil {
+	if err := createTransaction(ctx, tx, transactionInput{
+		AccountID:      accountID,
+		Type:           "deposit",
+		Amount:         amount,
+		Description:    description,
+		SourceAmount:   amount,
+		SourceCurrency: account.Currency,
+		TargetAmount:   amount,
+		TargetCurrency: account.Currency,
+		ExchangeRate:   "1",
+		Status:         "completed",
+	}); err != nil {
 		return nil, err
 	}
 
@@ -118,7 +156,18 @@ func (r *UserRepo) Withdraw(ctx context.Context, userID, accountID uint, amount,
 		return nil, err
 	}
 
-	if err := createTransaction(ctx, tx, accountID, "withdraw", amount, description); err != nil {
+	if err := createTransaction(ctx, tx, transactionInput{
+		AccountID:      accountID,
+		Type:           "withdraw",
+		Amount:         amount,
+		Description:    description,
+		SourceAmount:   amount,
+		SourceCurrency: account.Currency,
+		TargetAmount:   amount,
+		TargetCurrency: account.Currency,
+		ExchangeRate:   "1",
+		Status:         "completed",
+	}); err != nil {
 		return nil, err
 	}
 
@@ -149,18 +198,54 @@ func (r *UserRepo) Transfer(ctx context.Context, userID, fromAccountID, toAccoun
 	if fromAccount.ID == toAccount.ID {
 		return nil, ErrSameAccount
 	}
+
+	creditAmount := amount
+	exchangeRate := "1"
 	if fromAccount.Currency != toAccount.Currency {
-		return nil, ErrCurrencyMismatch
+		rate, err := getExchangeRate(ctx, tx, fromAccount.Currency, toAccount.Currency)
+		if err != nil {
+			return nil, err
+		}
+
+		convertedAmount, err := convertAmount(ctx, tx, amount, rate)
+		if err != nil {
+			return nil, err
+		}
+
+		creditAmount = convertedAmount
+		exchangeRate = rate
 	}
 
-	if err := addToAccount(ctx, tx, toAccount.ID, amount); err != nil {
+	if err := addToAccount(ctx, tx, toAccount.ID, creditAmount); err != nil {
 		return nil, err
 	}
 
-	if err := createTransaction(ctx, tx, fromAccountID, "transfer_out", amount, description); err != nil {
+	if err := createTransaction(ctx, tx, transactionInput{
+		AccountID:      fromAccountID,
+		Type:           "transfer_out",
+		Amount:         amount,
+		Description:    description,
+		SourceAmount:   amount,
+		SourceCurrency: fromAccount.Currency,
+		TargetAmount:   creditAmount,
+		TargetCurrency: toAccount.Currency,
+		ExchangeRate:   exchangeRate,
+		Status:         "completed",
+	}); err != nil {
 		return nil, err
 	}
-	if err := createTransaction(ctx, tx, toAccount.ID, "transfer_in", amount, description); err != nil {
+	if err := createTransaction(ctx, tx, transactionInput{
+		AccountID:      toAccount.ID,
+		Type:           "transfer_in",
+		Amount:         creditAmount,
+		Description:    description,
+		SourceAmount:   amount,
+		SourceCurrency: fromAccount.Currency,
+		TargetAmount:   creditAmount,
+		TargetCurrency: toAccount.Currency,
+		ExchangeRate:   exchangeRate,
+		Status:         "completed",
+	}); err != nil {
 		return nil, err
 	}
 
@@ -303,17 +388,47 @@ func withdrawFromAccount(ctx context.Context, tx pgx.Tx, accountID, userID uint,
 	return &account, nil
 }
 
-func createTransaction(ctx context.Context, tx pgx.Tx, accountID uint, transactionType, amount, description string) error {
+type transactionInput struct {
+	AccountID      uint
+	Type           string
+	Amount         string
+	Description    string
+	SourceAmount   string
+	SourceCurrency string
+	TargetAmount   string
+	TargetCurrency string
+	ExchangeRate   string
+	Status         string
+}
+
+func createTransaction(ctx context.Context, tx pgx.Tx, input transactionInput) error {
 	_, err := tx.Exec(
 		ctx,
 		`
-		INSERT INTO transactions(account_id, type, amount, description)
-		VALUES ($1, $2, $3, $4)
+		INSERT INTO transactions(
+			account_id,
+			type,
+			amount,
+			description,
+			source_amount,
+			source_currency,
+			target_amount,
+			target_currency,
+			exchange_rate,
+			status
+		)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 		`,
-		accountID,
-		transactionType,
-		amount,
-		description,
+		input.AccountID,
+		input.Type,
+		input.Amount,
+		input.Description,
+		input.SourceAmount,
+		input.SourceCurrency,
+		input.TargetAmount,
+		input.TargetCurrency,
+		input.ExchangeRate,
+		input.Status,
 	)
 
 	return err

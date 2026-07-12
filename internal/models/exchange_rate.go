@@ -2,7 +2,7 @@ package models
 
 import "time"
 
-type ExchangeRate struct{
+type ExchangeRate struct {
 	ID           uint
 	FromCurrency string
 	ToCurrency   string

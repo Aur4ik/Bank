@@ -30,6 +30,7 @@ func SetupRoutes(
 		api.POST("/accounts/:id/withdraw", authHandler.Withdraw)
 		api.POST("/accounts/:id/transfer", authHandler.Transfer)
 		api.GET("/accounts/:id/transactions", authHandler.GetTransactions)
+		api.GET("/accounts/:id/balance", authHandler.GetBalance)
 	}
 
 	return r

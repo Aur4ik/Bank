@@ -40,7 +40,10 @@ func (s *AuthService) Withdraw(ctx context.Context, userID, accountID uint, amou
 	account, err := s.userRepo.Withdraw(ctx, userID, accountID, amount, description)
 	return account, mapBankError(err)
 }
-
+func (s *AuthService) GetBalance(ctx context.Context, userID, accountID uint)(*models.Account, error){
+	account, err := s.userRepo.GetAccountById(ctx, userID, accountID)
+	return account, mapBankError(err)
+}
 func (s *AuthService) Transfer(ctx context.Context, userID, fromAccountID, toAccountID uint, toAccountNumber, amount, description string) (*models.Account, error) {
 	toAccountNumber = strings.TrimSpace(toAccountNumber)
 	if toAccountID == 0 && toAccountNumber == "" {

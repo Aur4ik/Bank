@@ -58,7 +58,7 @@ func writeBankError(c *gin.Context, err error) {
 	case errors.Is(err, service.ErrSameAccount):
 		c.JSON(http.StatusBadRequest, gin.H{"error": "cannot transfer to the same account"})
 	case errors.Is(err, service.ErrExchangeRateNotFound):
-		c.JSON(http.StatusConflict, gin.H{"error" : "exchange not found"})
+		c.JSON(http.StatusConflict, gin.H{"error": "exchange rate not found"})
 	default:
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "bank operation failed"})
 	}

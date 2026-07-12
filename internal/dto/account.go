@@ -24,3 +24,9 @@ type TransferRequest struct {
 	Amount          string `json:"amount" binding:"required"`
 	Description     string `json:"description"`
 }
+type BalanceResponse struct {
+	AccountID uint   `json:"account_id"`
+	Number    string `json:"number"`
+	Balance   string `json:"balance"`
+	Currency  string `json:"currency"`
+}

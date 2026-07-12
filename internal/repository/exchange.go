@@ -1,13 +1,13 @@
 package repository
 
-import(
+import (
 	"context"
 	"errors"
 
 	"github.com/jackc/pgx/v5"
 )
 
-func GetExchangeRate(ctx context.Context, tx pgx.Tx, fromCurrency, toCurrency string)(string, error){
+func getExchangeRate(ctx context.Context, tx pgx.Tx, fromCurrency, toCurrency string) (string, error) {
 	var rate string
 
 	err := tx.QueryRow(
@@ -18,7 +18,8 @@ func GetExchangeRate(ctx context.Context, tx pgx.Tx, fromCurrency, toCurrency st
 			WHERE from_currency = $1 AND to_currency = $2	
 		`,
 		fromCurrency,
-		toCurrency,).Scan(&rate)
+		toCurrency,
+	).Scan(&rate)
 
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", ErrExchangeRateNotFound
@@ -29,7 +30,8 @@ func GetExchangeRate(ctx context.Context, tx pgx.Tx, fromCurrency, toCurrency st
 	return rate, nil
 
 }
-func ConvertAmount(ctx context.Context, tx pgx.Tx, amount, rate string) (string, error) {
+
+func convertAmount(ctx context.Context, tx pgx.Tx, amount, rate string) (string, error) {
 	var convertedAmount string
 
 	err := tx.QueryRow(

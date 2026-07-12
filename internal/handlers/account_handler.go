@@ -37,7 +37,23 @@ func (h AuthHandler) CreateAccount(c *gin.Context) {
 
 	c.JSON(http.StatusCreated, accountResponse(*account))
 }
-
+func (h AuthHandler) GetBalance(c *gin.Context){
+	userID, accountID, ok := userAndAccountID(c)
+	if !ok {
+		return
+	}
+	account, err := h.authService.GetBalance(c.Request.Context(), userID, accountID)
+	if err != nil {
+		writeBankError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, dto.BalanceResponse{
+		AccountID: account.ID,
+		Number:    account.Number,
+		Balance:   account.Balance,
+		Currency:  account.Currency,
+	})
+}
 func (h AuthHandler) GetMyAccounts(c *gin.Context) {
 	userID, ok := currentUserID(c)
 	if !ok {
