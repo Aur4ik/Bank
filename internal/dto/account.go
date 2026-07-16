@@ -11,6 +11,7 @@ type AccountResponse struct {
 	Balance   string `json:"balance"`
 	Currency  string `json:"currency"`
 	CreatedAt string `json:"created_at"`
+	Status    string `json:"status"`
 }
 
 type MoneyRequest struct {

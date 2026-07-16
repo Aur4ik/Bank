@@ -44,6 +44,7 @@ func (s *AuthService) Register(ctx context.Context, name, email, password string
 		Name:         name,
 		Email:        strings.ToLower(email),
 		PasswordHash: string(passwordHash),
+		Role:         "user",
 	}
 
 	if err := s.userRepo.Create(ctx, user); err != nil {
@@ -69,8 +70,8 @@ func (s *AuthService) Login(ctx context.Context, email, password string) (*model
 	return user, nil
 }
 
-func (s *AuthService) GenerateToken(userID uint) (string, error) {
-	return s.jwtManager.Generate(userID)
+func (s *AuthService) GenerateToken(userID uint, role string) (string, error) {
+	return s.jwtManager.Generate(userID, role)
 }
 
 func (s *AuthService) GetUserByID(ctx context.Context, id uint) (*models.User, error) {

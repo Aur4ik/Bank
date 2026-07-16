@@ -24,15 +24,31 @@ func (s *AuthService) GetMyAccounts(ctx context.Context, userID uint) ([]models.
 }
 
 func (s *AuthService) Deposit(ctx context.Context, userID, accountID uint, amount, description string) (*models.Account, error) {
+	account, err := s.userRepo.GetAccountById(ctx, userID, accountID)
+	if err != nil {
+		return nil, mapBankError(err)
+	}
+	if err := validateAccount(account); err != nil {
+		return nil, err
+	}
+
 	if err := validateAmount(amount); err != nil {
 		return nil, err
 	}
 
-	account, err := s.userRepo.Deposit(ctx, userID, accountID, amount, description)
+	account, err = s.userRepo.Deposit(ctx, userID, accountID, amount, description)
 	return account, mapBankError(err)
 }
 
 func (s *AuthService) Withdraw(ctx context.Context, userID, accountID uint, amount, description string) (*models.Account, error) {
+	fromAccount, err := s.userRepo.GetAccountById(ctx, userID, accountID)
+	if err != nil {
+		return nil, mapBankError(err)
+	}
+	if err := validateAccount(fromAccount); err != nil {
+		return nil, err
+	}
+
 	if err := validateAmount(amount); err != nil {
 		return nil, err
 	}
@@ -40,7 +56,7 @@ func (s *AuthService) Withdraw(ctx context.Context, userID, accountID uint, amou
 	account, err := s.userRepo.Withdraw(ctx, userID, accountID, amount, description)
 	return account, mapBankError(err)
 }
-func (s *AuthService) GetBalance(ctx context.Context, userID, accountID uint)(*models.Account, error){
+func (s *AuthService) GetBalance(ctx context.Context, userID, accountID uint) (*models.Account, error) {
 	account, err := s.userRepo.GetAccountById(ctx, userID, accountID)
 	return account, mapBankError(err)
 }
@@ -49,6 +65,14 @@ func (s *AuthService) Transfer(ctx context.Context, userID, fromAccountID, toAcc
 	if toAccountID == 0 && toAccountNumber == "" {
 		return nil, ErrAccountNotFound
 	}
+	fromAccount, err := s.userRepo.GetAccountById(ctx, userID, fromAccountID)
+	if err != nil {
+		return nil, mapBankError(err)
+	}
+	if err := validateAccount(fromAccount); err != nil {
+		return nil, err
+	}
+
 	if err := validateAmount(amount); err != nil {
 		return nil, err
 	}
@@ -63,6 +87,15 @@ func validateAmount(amount string) error {
 		return ErrInvalidAmount
 	}
 
+	return nil
+}
+func validateAccount(account *models.Account) error {
+	if account.Status == "blocked" {
+		return ErrAccountBlocked
+	}
+	if account.Status == "closed" {
+		return ErrAccountClosed
+	}
 	return nil
 }
 

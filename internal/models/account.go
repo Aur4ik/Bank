@@ -9,4 +9,5 @@ type Account struct {
 	Balance   string
 	Currency  string
 	CreatedAt time.Time
+	Status    string
 }

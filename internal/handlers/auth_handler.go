@@ -33,7 +33,7 @@ func (h AuthHandler) Register(c *gin.Context) {
 		return
 	}
 
-	token, err := h.authService.GenerateToken(user.ID)
+	token, err := h.authService.GenerateToken(user.ID, user.Role)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create token"})
 		return
@@ -43,6 +43,7 @@ func (h AuthHandler) Register(c *gin.Context) {
 		ID:    user.ID,
 		Name:  user.Name,
 		Email: user.Email,
+		Role:  user.Role,
 		Token: token,
 	})
 }
@@ -69,7 +70,7 @@ func (h AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
-	token, err := h.authService.GenerateToken(user.ID)
+	token, err := h.authService.GenerateToken(user.ID, user.Role)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create token"})
 		return
@@ -79,6 +80,7 @@ func (h AuthHandler) Login(c *gin.Context) {
 		ID:    user.ID,
 		Name:  user.Name,
 		Email: user.Email,
+		Role:  user.Role,
 		Token: token,
 	})
 }
@@ -104,6 +106,7 @@ func (h AuthHandler) Me(c *gin.Context) {
 		ID:        user.ID,
 		Name:      user.Name,
 		Email:     user.Email,
+		Role:      user.Role,
 		CreatedAt: user.CreatedAt.Format(time.RFC3339),
 	})
 }

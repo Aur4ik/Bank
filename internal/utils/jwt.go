@@ -12,7 +12,8 @@ type JWTManager struct {
 }
 
 type Claims struct {
-	UserID uint `json:"user_id"`
+	UserID uint   `json:"user_id"`
+	Role   string `json:"role"`
 	jwt.RegisteredClaims
 }
 
@@ -22,9 +23,10 @@ func NewJWTManager(secret string) *JWTManager {
 	}
 }
 
-func (m *JWTManager) Generate(userID uint) (string, error) {
+func (m *JWTManager) Generate(userID uint, role string) (string, error) {
 	claims := Claims{
 		UserID: userID,
+		Role:   role,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),

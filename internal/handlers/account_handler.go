@@ -37,7 +37,7 @@ func (h AuthHandler) CreateAccount(c *gin.Context) {
 
 	c.JSON(http.StatusCreated, accountResponse(*account))
 }
-func (h AuthHandler) GetBalance(c *gin.Context){
+func (h AuthHandler) GetBalance(c *gin.Context) {
 	userID, accountID, ok := userAndAccountID(c)
 	if !ok {
 		return
@@ -143,6 +143,7 @@ func accountResponse(account models.Account) dto.AccountResponse {
 		Number:    account.Number,
 		Balance:   account.Balance,
 		Currency:  account.Currency,
+		Status:    account.Status,
 		CreatedAt: account.CreatedAt.Format(time.RFC3339),
 	}
 }

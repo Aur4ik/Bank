@@ -15,8 +15,13 @@ func Run(ctx context.Context, db *pgxpool.Pool) error {
 			name TEXT NOT NULL,
 			email TEXT NOT NULL UNIQUE,
 			password_hash TEXT NOT NULL,
+			role TEXT NOT NULL DEFAULT 'user',
 			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 		)
+		`,
+		`
+		ALTER TABLE users
+		ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user'
 		`,
 		`
 		CREATE TABLE IF NOT EXISTS accounts (
@@ -25,8 +30,13 @@ func Run(ctx context.Context, db *pgxpool.Pool) error {
 			number TEXT NOT NULL UNIQUE,
 			balance NUMERIC(18, 2) NOT NULL DEFAULT 0 CHECK (balance >= 0),
 			currency CHAR(3) NOT NULL,
-			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+			status TEXT NOT NULL DEFAULT 'active'
 		)
+		`,
+		`
+		ALTER TABLE accounts
+		ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'active'
 		`,
 		`
 		CREATE TABLE IF NOT EXISTS transactions (

@@ -16,7 +16,7 @@ func (r *UserRepo) CreateAccount(ctx context.Context, userID uint, currency stri
 	query := `
 	INSERT INTO accounts(user_id, number, currency)
 	VALUES ($1, $2, $3)
-	RETURNING id, user_id, number, balance, currency, created_at
+	RETURNING id, user_id, number, balance, currency, status, created_at
 	`
 
 	accountNumber, err := generateAccountNumber()
@@ -37,6 +37,7 @@ func (r *UserRepo) CreateAccount(ctx context.Context, userID uint, currency stri
 		&account.Number,
 		&account.Balance,
 		&account.Currency,
+		&account.Status,
 		&account.CreatedAt,
 	)
 	if err != nil {
@@ -45,20 +46,21 @@ func (r *UserRepo) CreateAccount(ctx context.Context, userID uint, currency stri
 
 	return &account, nil
 }
-func (r *UserRepo) GetAccountById(ctx context.Context, accountID, userID uint)(*models.Account, error){
+func (r *UserRepo) GetAccountById(ctx context.Context, userID, accountID uint) (*models.Account, error) {
 
 	query := `
-		SELECT id, user_id, number, balance, currency, created_at
+		SELECT id, user_id, number, balance, currency, status, created_at
 		FROM accounts
 		WHERE id = $1 AND user_id = $2
 	`
 	var account models.Account
-	err := r.db.QueryRow(ctx, query, userID, accountID).Scan(
+	err := r.db.QueryRow(ctx, query, accountID, userID).Scan(
 		&account.ID,
 		&account.UserID,
 		&account.Number,
 		&account.Balance,
 		&account.Currency,
+		&account.Status,
 		&account.CreatedAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -69,13 +71,10 @@ func (r *UserRepo) GetAccountById(ctx context.Context, accountID, userID uint)(*
 	}
 
 	return &account, nil
-
-
-
 }
 func (r *UserRepo) GetAccountsByUserID(ctx context.Context, userID uint) ([]models.Account, error) {
 	query := `
-	SELECT id, user_id, number, balance, currency, created_at
+	SELECT id, user_id, number, balance, currency, status, created_at
 	FROM accounts
 	WHERE user_id = $1
 	ORDER BY created_at DESC
@@ -96,6 +95,7 @@ func (r *UserRepo) GetAccountsByUserID(ctx context.Context, userID uint) ([]mode
 			&account.Number,
 			&account.Balance,
 			&account.Currency,
+			&account.Status,
 			&account.CreatedAt,
 		); err != nil {
 			return nil, err
@@ -273,7 +273,7 @@ func findTargetAccount(ctx context.Context, tx pgx.Tx, toAccountID uint, toAccou
 		err = tx.QueryRow(
 			ctx,
 			`
-			SELECT id, user_id, number, balance, currency, created_at
+			SELECT id, user_id, number, balance, currency, status, created_at
 			FROM accounts
 			WHERE id = $1
 			`,
@@ -284,13 +284,14 @@ func findTargetAccount(ctx context.Context, tx pgx.Tx, toAccountID uint, toAccou
 			&account.Number,
 			&account.Balance,
 			&account.Currency,
+			&account.Status,
 			&account.CreatedAt,
 		)
 	} else {
 		err = tx.QueryRow(
 			ctx,
 			`
-			SELECT id, user_id, number, balance, currency, created_at
+			SELECT id, user_id, number, balance, currency, status, created_at
 			FROM accounts
 			WHERE number = $1
 			`,
@@ -301,6 +302,7 @@ func findTargetAccount(ctx context.Context, tx pgx.Tx, toAccountID uint, toAccou
 			&account.Number,
 			&account.Balance,
 			&account.Currency,
+			&account.Status,
 			&account.CreatedAt,
 		)
 	}
@@ -336,7 +338,7 @@ func updateAccountBalance(ctx context.Context, tx pgx.Tx, accountID, userID uint
 	UPDATE accounts
 	SET balance = balance %s $1
 	WHERE id = $2 AND user_id = $3
-	RETURNING id, user_id, number, balance, currency, created_at
+	RETURNING id, user_id, number, balance, currency, status, created_at
 	`, operator)
 
 	err := tx.QueryRow(ctx, query, amount, accountID, userID).Scan(
@@ -345,6 +347,7 @@ func updateAccountBalance(ctx context.Context, tx pgx.Tx, accountID, userID uint
 		&account.Number,
 		&account.Balance,
 		&account.Currency,
+		&account.Status,
 		&account.CreatedAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -365,7 +368,7 @@ func withdrawFromAccount(ctx context.Context, tx pgx.Tx, accountID, userID uint,
 		UPDATE accounts
 		SET balance = balance - $1
 		WHERE id = $2 AND user_id = $3 AND balance >= $1
-		RETURNING id, user_id, number, balance, currency, created_at
+		RETURNING id, user_id, number, balance, currency, status, created_at
 		`,
 		amount,
 		accountID,
@@ -376,6 +379,7 @@ func withdrawFromAccount(ctx context.Context, tx pgx.Tx, accountID, userID uint,
 		&account.Number,
 		&account.Balance,
 		&account.Currency,
+		&account.Status,
 		&account.CreatedAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {

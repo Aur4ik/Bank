@@ -13,4 +13,6 @@ var (
 	ErrCurrencyMismatch     = errors.New("currency mismatch")
 	ErrSameAccount          = errors.New("cannot transfer to the same account")
 	ErrExchangeRateNotFound = errors.New("exchange rate not found")
+	ErrAccountBlocked       = errors.New("account has been blocked")
+	ErrAccountClosed        = errors.New("account has been closed")
 )

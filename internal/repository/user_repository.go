@@ -11,9 +11,9 @@ import (
 
 func (r *UserRepo) Create(ctx context.Context, user *models.User) error {
 	query := `
-	INSERT INTO users(name, email, password_hash)
-	VALUES ($1, $2, $3)
-	RETURNING id, created_at
+	INSERT INTO users(name, email, password_hash, role)
+	VALUES ($1, $2, $3, $4)
+	RETURNING id, role, created_at
 	`
 
 	err := r.db.QueryRow(
@@ -22,7 +22,8 @@ func (r *UserRepo) Create(ctx context.Context, user *models.User) error {
 		user.Name,
 		user.Email,
 		user.PasswordHash,
-	).Scan(&user.ID, &user.CreatedAt)
+		user.Role,
+	).Scan(&user.ID, &user.Role, &user.CreatedAt)
 
 	if err != nil {
 		return fmt.Errorf("user not created: %w", err)
@@ -33,7 +34,7 @@ func (r *UserRepo) Create(ctx context.Context, user *models.User) error {
 
 func (r *UserRepo) GetUserByID(ctx context.Context, id uint) (*models.User, error) {
 	query := `
-	SELECT id, name, email, password_hash, created_at
+	SELECT id, name, email, password_hash, role, created_at
 	FROM users
 	WHERE id = $1
 	`
@@ -44,6 +45,7 @@ func (r *UserRepo) GetUserByID(ctx context.Context, id uint) (*models.User, erro
 		&user.Name,
 		&user.Email,
 		&user.PasswordHash,
+		&user.Role,
 		&user.CreatedAt,
 	)
 
@@ -59,7 +61,7 @@ func (r *UserRepo) GetUserByID(ctx context.Context, id uint) (*models.User, erro
 
 func (r *UserRepo) GetUserByEmail(ctx context.Context, email string) (*models.User, error) {
 	query := `
-	SELECT id, name, email, password_hash, created_at
+	SELECT id, name, email, password_hash, role, created_at
 	FROM users
 	WHERE email = $1
 	`
@@ -70,6 +72,7 @@ func (r *UserRepo) GetUserByEmail(ctx context.Context, email string) (*models.Us
 		&user.Name,
 		&user.Email,
 		&user.PasswordHash,
+		&user.Role,
 		&user.CreatedAt,
 	)
 
@@ -85,7 +88,7 @@ func (r *UserRepo) GetUserByEmail(ctx context.Context, email string) (*models.Us
 
 func (r *UserRepo) Me(ctx context.Context, id uint) (*models.User, error) {
 	query := `
-	SELECT id, name, email, created_at
+	SELECT id, name, email, role, created_at
 	FROM users
 	WHERE id = $1
 	`
@@ -95,6 +98,7 @@ func (r *UserRepo) Me(ctx context.Context, id uint) (*models.User, error) {
 		&user.ID,
 		&user.Name,
 		&user.Email,
+		&user.Role,
 		&user.CreatedAt,
 	)
 

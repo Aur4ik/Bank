@@ -33,5 +33,11 @@ func SetupRoutes(
 		api.GET("/accounts/:id/balance", authHandler.GetBalance)
 	}
 
+	admin := r.Group("/admin")
+	admin.Use(middleware.AuthMiddleware(jwtManager), middleware.AdminMiddleware())
+	{
+		admin.GET("/me", authHandler.Me)
+	}
+
 	return r
 }
